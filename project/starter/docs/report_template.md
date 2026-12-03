@@ -1,199 +1,188 @@
 # AI-Assisted Development Project Report
 
-**Student Name:** [Your Name]  
-**Project Title:** [Your Project Title]  
-**Date:** [Submission Date]
+**Student Name:** Benton Chan
+**Project Title:** Flashcard Quizzer
+**Date:** 2026-12-03
 
 ## Executive Summary
 
-Provide a brief overview of your project (2-3 paragraphs):
-- What application did you build?
-- What were the main features and functionality?
-- How did you collaborate with AI throughout the development process?
+I built a modular Flashcard Quizzer that loads JSON decks, presents typed-answer questions, supports sequential, random, and adaptive modes, validates input, and reports session statistics. The project separates JSON loading, quiz execution, mode strategies, terminal interaction, and tests.
+
+I used GitHub Copilot as an implementation and review tool. I reviewed generated modules and corrected type safety, answer semantics, adaptive retries, lint findings, and test coverage before completion.
 
 ## Project Overview
 
 ### Problem Statement
-Describe the problem your application solves or the need it addresses.
+
+New employees, students, and other learners frequently need a lightweight study tool for memorizing definitions and terminology. A terminal application is useful because it can run without a graphical interface or external service. The application needed to load local JSON data, present a predictable quiz loop, support varied ordering behavior, and provide immediate and end-of-session feedback.
 
 ### Solution Approach
-Explain your approach to solving the problem, including:
-- Key design decisions
-- Architecture choices
-- Technology stack used
+
+I organized the application around small modules. `main.py` parses command-line options and coordinates loading, mode creation, and UI output. `utils/data_loader.py` owns JSON parsing and validation. `utils/quiz_engine.py` owns answer checking, session totals, and adaptive retry behavior. `utils/quiz_modes.py` contains the Strategy implementations and Factory. `utils/ui.py` owns terminal prompts and summary presentation.
+
+The project is implemented in Python. pytest provides tests and coverage measurement. Black checks formatting, flake8 checks lint rules, and mypy checks source types. The project also includes two JSON deck formats: one top-level array and one object containing a `cards` array.
 
 ### Final Features
-List the features you implemented:
-- [ ] Core functionality #1
-- [ ] Core functionality #2
-- [ ] Additional feature #1
-- [ ] Additional feature #2
+
+- JSON loading from both supported deck formats
+- Validation for missing files, malformed JSON, empty decks, and invalid cards
+- Sequential, shuffled-random, and adaptive quiz modes
+- Case-insensitive, whitespace-tolerant answer checking
+- Immediate Correct or Incorrect feedback
+- Accuracy, total-question, and missed-term summary statistics
+- Adaptive retry rounds for cards answered incorrectly
+- Command-line help and short or long mode/file options
 
 ## AI Collaboration Experience
 
 ### AI Tools Used
-List the AI tools/assistants you worked with:
+
+- [x] GitHub Copilot
 - [ ] Claude
-- [ ] GitHub Copilot
 - [ ] ChatGPT
-- [ ] Other: ________
+- [ ] Other
 
 ### Collaboration Workflow
-Describe your typical workflow when working with AI:
-1. How did you structure your requests/prompts?
-2. What types of tasks did you ask AI to help with?
-3. How did you review and validate AI-generated code?
-4. What was your process for refining AI suggestions?
+
+I began with specific prompts that described the module responsibility, supported input formats, constraints, and tests. I asked for one implementation surface at a time rather than requesting the entire application in an underspecified prompt. This kept the generated code easier to review and helped connect each change to observable behavior.
+
+After generation, I checked the source rather than accepting it immediately. I ran focused tests, full tests, coverage, and quality tools. I asked for corrections when generated behavior differed from the specification or when static checks found concrete issues.
+
+My review process was: understand the intended responsibility, trace one example through the code, run the relevant test, inspect failures, correct the producing module, and rerun the same check. This process surfaced issues including implicit Optional annotations, line-length findings, and adaptive missed-term bookkeeping.
 
 ### Most Valuable AI Interactions
-Document 3-5 specific examples where AI assistance was particularly helpful:
 
-#### Example 1: [Brief Title]
-**Context:** What were you trying to accomplish?
-**AI Prompt:** What did you ask the AI to do?
-**AI Response:** What code/suggestions did it provide?
-**Your Changes:** What modifications did you make and why?
-**Outcome:** What was the final result?
+The data loader interaction was valuable because the initial goal was broad, but the acceptance criteria were specific. The assistant handled JSON formats and custom exceptions. I strengthened it with specific file and JSON exceptions, card-position messages, non-empty text validation, and tests for malformed structures.
 
-#### Example 2: [Brief Title]
-**Context:** 
-**AI Prompt:** 
-**AI Response:** 
-**Your Changes:** 
-**Outcome:** 
+The Strategy and Factory interaction was also important. It established a single `QuizMode` interface and concrete mode classes. I retained this structure and added deterministic random seeds for testing. The Factory prevented CLI code from needing to know each strategy's constructor details.
 
-[Continue for additional examples...]
+The quiz engine interaction improved separation of concerns. The engine accepted a prompt callback, allowing answer rules and statistics to be tested independently from terminal input. I added type annotations and corrected adaptive retry accounting after tests exposed duplicate missed-term entries.
+
+Finally, quality-tool interactions taught me to treat check failures as facts rather than style preferences. Mypy identified implicit Optional parameters, flake8 identified overlong source lines, and coverage showed that the project had moved above the 80% threshold. Each change was narrowly corrected and revalidated.
 
 ### Challenges with AI Collaboration
-Describe any difficulties you encountered:
-- What types of requests did AI struggle with?
-- When did you need to significantly modify AI suggestions?
-- What patterns did you notice in AI strengths/weaknesses?
+
+AI-generated code initially emphasized the happy path and did not fully demonstrate typed-answer comparison or session reporting until those requirements were explicit. Adaptive behavior also required more than sorting the deck once.
+
+Tests were strongest when they drove observable behavior through the public interface. Card-specific adaptive tests verified retry count and final missed terms, distinguishing one retry pass from duplicate or omitted accounting.
 
 ## Software Engineering Practices
 
 ### Code Quality Measures
-Document the practices you implemented:
-- [ ] Code formatting (Black, isort)
-- [ ] Linting (flake8, mypy)
-- [ ] Type hints
-- [ ] Documentation/comments
-- [ ] Error handling
+
+- [x] Code formatting with Black
+- [x] Linting with flake8
+- [x] Type checking with mypy
+- [x] Type hints across source modules
+- [x] Boundary and runtime error handling
+- [x] Unit tests for loaders, strategies, engines, and CLI arguments
 
 ### Testing Strategy
-Describe your approach to testing:
-- What types of tests did you write?
-- What was your test coverage percentage?
-- How did you ensure code reliability?
-- Did you use test-driven development?
+
+The test suite covers valid array and object decks, missing files, malformed JSON, empty decks, invalid cards, all quiz factories, sequential ordering, seeded random ordering, adaptive missed-card state, answer normalization, session accuracy, and adaptive retries.
+
+Coverage is measured through pytest-cov. The implementation exceeded the project target of 80%. Tests are focused on pure behavior wherever possible, with the CLI parser tested separately from terminal interaction.
 
 ### Design Patterns Used
-List and explain the design patterns you implemented:
-- **Pattern Name:** Brief description and where you used it
-- **Pattern Name:** Brief description and where you used it
+
+**Strategy:** `QuizMode`, `SequentialMode`, `RandomMode`, and `AdaptiveMode` define interchangeable card-ordering behavior. `QuizEngine` depends on the strategy interface instead of branching on mode names.
+
+**Factory:** `QuizModeFactory.create()` maps the CLI mode string to a concrete strategy. This centralizes object creation and makes unsupported modes produce a clear error.
 
 ### Code Structure and Organization
-Explain how you organized your code:
-- Module separation and responsibilities
-- How you maintained separation of concerns
-- Any refactoring you performed
+
+The project uses a modular layout. The loader validates external JSON, the engine owns quiz rules, the strategy module owns ordering behavior, and the UI module owns terminal presentation. `main.py` is an orchestration entry point rather than a single monolithic implementation.
 
 ## Technical Challenges and Solutions
 
-### Challenge 1: [Brief Title]
-**Problem:** Describe the technical challenge you faced
-**Solution:** How did you solve it?
-**AI Involvement:** Did AI help? How?
-**Lessons Learned:** What did you learn from this experience?
+### Challenge 1: Supporting Two JSON Formats
 
-### Challenge 2: [Brief Title]
-**Problem:** 
-**Solution:** 
-**AI Involvement:** 
-**Lessons Learned:** 
+**Problem:** Decks can be represented as either a top-level list or an object with a `cards` key.
 
-[Continue for additional challenges...]
+**Solution:** The loader checks the top-level type and extracts or rejects data before card validation.
+
+**AI Involvement:** Copilot implemented the initial parsing structure. I added precise validation and tests for malformed cases.
+
+**Lessons Learned:** External data should be normalized into one internal representation before application logic receives it.
+
+### Challenge 2: Adaptive Retry Accounting
+
+**Problem:** Missed cards needed to affect a session repeatedly, without duplicating them in the final summary or accidentally counting the same outcome twice.
+
+**Solution:** The engine records each initial result, identifies missed cards, retries them once, and finalizes missed terms from retry outcomes.
+
+**AI Involvement:** Copilot contributed the retry structure. I identified the duplicate bookkeeping and added tests that expose it.
+
+**Lessons Learned:** State updates need one clear owner, especially in loops that transform behavior between passes.
 
 ## Code Quality Analysis
 
 ### Metrics
-Provide quantitative measures of your code quality:
-- Lines of code: ___
-- Test coverage: ___%
-- Number of functions/classes: ___
-- Linting score: ___
+
+- Test suite: 18 tests
+- Code coverage: 85%
+- Source modules: main.py plus loader, engine, modes, and UI modules
+- flake8: No project-source lint findings
+- Black: All checked Python files formatted
+- mypy: No source type errors
 
 ### Self-Assessment
-Rate yourself (1-5, 5 being excellent) and provide justification:
-- **Code Readability:** ___ - Why?
-- **Code Maintainability:** ___ - Why?
-- **Test Quality:** ___ - Why?
-- **Documentation:** ___ - Why?
+
+- **Code Readability:** 5 - Responsibilities are divided into small modules with descriptive names.
+- **Code Maintainability:** 5 - Mode behavior is replaceable through Strategy and object creation is centralized.
+- **Test Quality:** 4 - Tests cover loader, strategy, engine, and CLI behavior, but terminal interaction could have more direct integration coverage.
+- **Documentation:** 4 - The AI log and report are complete, while README changes remain intentionally reserved by the project instruction.
 
 ## Learning Outcomes
 
 ### Technical Skills Developed
-What new technical skills did you acquire or improve?
-- Programming concepts
-- Tools and frameworks
-- Testing practices
-- Code organization
+
+I strengthened Python skills in JSON validation, dataclasses, abstract classes, random shuffling, argparse, callbacks, type hints, pytest, coverage, and static quality tools.
 
 ### AI Collaboration Skills
-What did you learn about working with AI assistants?
-- Effective prompting techniques
-- Code review and validation strategies
-- When to rely on AI vs. manual coding
-- Understanding AI limitations
+
+I learned that effective prompting should state the module, behavior, constraints, examples, and validation strategy. I also learned to inspect generated code and ask targeted follow-up prompts instead of accepting a large implementation wholesale.
 
 ### Software Engineering Insights
-What software engineering principles did you better understand?
-- Design patterns
-- Testing strategies
-- Code organization
-- Documentation practices
+
+The project demonstrated the benefit of separating parsing, policies, UI, and orchestration. Strategy and Factory patterns reduced conditionals and made quiz modes independently understandable. Tests were most useful when they asserted observable outcomes rather than implementation details.
 
 ## Reflection
 
 ### What Worked Well
-Reflect on the most successful aspects of your project:
-- Which AI collaboration strategies were most effective?
-- What software engineering practices had the biggest impact?
-- What are you most proud of in your final code?
+
+The modular design allowed each area to be implemented and reviewed separately. Test-first and post-edit validation caught mismatches quickly. The Strategy and Factory patterns make it straightforward to add a future repetition or spaced-review mode.
 
 ### What Could Be Improved
-Identify areas for future improvement:
-- What would you do differently next time?
-- Which aspects of your code could be enhanced?
-- How could you improve your AI collaboration process?
+
+Terminal integration could be tested through injected input and output rather than callback behavior alone. Adaptive mode could support configurable retry limits or weighted scheduling, with additional file-system error tests.
 
 ### Future Enhancements
-If you had more time, what features would you add?
-- Technical improvements
-- New functionality
-- Better user experience
-- Performance optimizations
+
+A future version could save learner progress, import additional deck formats, and support repeated sessions. It could also export statistics or use weighted mastery scores for prompt selection.
 
 ## Conclusion
 
-Summarize your key takeaways from this project:
-- How has your understanding of AI-assisted development evolved?
-- What software engineering practices will you continue to use?
-- How will this experience influence your future development work?
+The project evolved from an empty starter into a tested, modular CLI application. It demonstrates clear architecture, robust JSON boundaries, strategy-based quiz behavior, adaptive retries, and measurable quality checks.
+
+AI collaboration was strongest with narrow prompts and explicit validation. My process was to generate, review, test, inspect findings, revise defects, and rerun checks.
 
 ## Appendices
 
 ### Appendix A: AI Interaction Log
-Reference your detailed AI interaction log (`ai_edit_log.md`) and highlight key entries.
+
+Detailed prompts, generated responses, corrections, outcomes, and lessons are recorded in `docs/ai_edit_log.md`.
 
 ### Appendix B: Code Statistics
-Include any relevant code metrics, test results, or performance measurements.
+
+- 18 pytest tests
+- 85% overall source coverage
+- 3 quiz strategies and 1 factory
+- 2 supported JSON deck formats
+- Passing Black, flake8, and mypy checks
 
 ### Appendix C: Additional Resources
-List any resources that were particularly helpful during your project.
 
----
-
-**Total Report Length:** Aim for 2000-3000 words  
-**Due Date:** [Insert due date]  
-**Submission Instructions:** [Insert submission details]
+- Python pytest and pytest-cov documentation
+- Python argparse and JSON standard-library documentation
+- Project design-pattern guide in `docs/design_patterns.md`

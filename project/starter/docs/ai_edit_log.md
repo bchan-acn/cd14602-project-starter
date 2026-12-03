@@ -57,43 +57,103 @@ For each AI interaction, create a new entry with the following structure:
 
 ## Your Log Entries
 
-### [Date] - [Brief Description]
+### 2026-12-03 - JSON Deck Loader and Validation
 
-**Context:** 
+**Context:** The loader needed to support both array decks and `{"cards": [...]}` decks while failing with helpful messages instead of tracebacks.
 
-**AI Tool Used:** 
+**AI Tool Used:** GitHub Copilot
 
-**Prompt/Request:** 
+**Prompt/Request:** Implement the loader with non-empty front/back validation, missing-file handling, malformed-JSON handling, and support for both documented JSON formats.
 
-**AI Response:** 
+**AI Response:** Copilot created `utils/data_loader.py`, a custom `FlashcardLoadError`, and format-specific validation. The initial implementation needed formatting and a few type-safety refinements.
 
-**Changes Made:** 
+**Changes Made:** I kept specific exception handlers, added card-position errors, normalized surrounding whitespace, and added tests for both formats and invalid input.
 
-**Reasoning:** 
+**Reasoning:** Validation at the ingestion boundary prevents malformed deck data from failing unpredictably in the quiz loop.
 
-**Outcome:** 
+**Outcome:** Both sample decks load successfully, and invalid decks produce clear, testable errors.
 
-**Lessons Learned:** 
+**Lessons Learned:** Naming exact failure cases in a prompt produces stronger validation than asking for generic error handling.
 
 ---
 
-### [Date] - [Brief Description]
+### 2026-12-03 - Quiz Mode Strategy and Factory
 
-**Context:** 
+**Context:** Sequential, random, and adaptive ordering needed a shared interface and runtime selection.
 
-**AI Tool Used:** 
+**AI Tool Used:** GitHub Copilot
 
-**Prompt/Request:** 
+**Prompt/Request:** Implement the Strategy pattern for quiz ordering and a Factory that maps CLI mode names to classes.
 
-**AI Response:** 
+**AI Response:** Copilot proposed `QuizMode`, `SequentialMode`, `RandomMode`, `AdaptiveMode`, and `QuizModeFactory`.
 
-**Changes Made:** 
+**Changes Made:** I added deterministic seed support for random tests and explicit missed-card state for adaptive mode. I also rejected unknown mode names at the factory boundary.
 
-**Reasoning:** 
+**Reasoning:** One common interface allows the engine to run any mode without mode-specific branches. The factory keeps CLI selection separate from implementation details.
 
-**Outcome:** 
+**Outcome:** The factory and all three strategies are covered by tests.
 
-**Lessons Learned:** 
+**Lessons Learned:** A clear interface makes behavior easy to extend and makes each strategy independently testable.
+
+---
+
+### 2026-12-03 - Text Answer Quiz Engine
+
+**Context:** The project specification required typed answers, case-insensitive comparison, immediate feedback, and session statistics.
+
+**AI Tool Used:** GitHub Copilot
+
+**Prompt/Request:** Separate quiz execution from terminal input and add answer comparison, accuracy, missed terms, and a summary table.
+
+**AI Response:** Copilot added `utils/quiz_engine.py` and `utils/ui.py`, with `QuizEngine.run()` accepting a prompt callback.
+
+**Changes Made:** I corrected the callback typing, kept answer normalization in the engine, and ensured adaptive missed-card tracking used engine results.
+
+**Reasoning:** Separation keeps the quiz rules independent from terminal display and makes answer logic easy to test.
+
+**Outcome:** The app now accepts typed answers, shows Correct or Incorrect feedback, and reports total questions and accuracy.
+
+**Lessons Learned:** A callback is useful when core logic must remain independent from input/output implementation.
+
+---
+
+### 2026-12-03 - Adaptive Retry Correction
+
+**Context:** The adaptive mode originally prioritized missed cards only before the initial pass. The Definition of Done requires missed cards to influence later practice.
+
+**AI Tool Used:** GitHub Copilot
+
+**Prompt/Request:** Implement adaptive retries so cards missed in the opening pass are asked again before the session ends.
+
+**AI Response:** Copilot added an adaptive retry loop. Initial tests then exposed duplicate missed-term entries when `_ask_card()` already updated the summary.
+
+**Changes Made:** I removed the duplicate caller-side append and added tests for missed-card retry and successful retry behavior.
+
+**Reasoning:** Each card result should have one owner responsible for updating statistics and missed terms.
+
+**Outcome:** Adaptive sessions now include retries and 18 engine tests pass.
+
+**Lessons Learned:** Tests should verify not only state changes but also repeated effects and duplicate side effects.
+
+---
+
+### 2026-12-03 - Quality and Coverage Alignment
+
+**Context:** The project required more than 80% coverage, passing tests, Black formatting, flake8 cleanliness, and mypy correctness.
+
+**AI Tool Used:** GitHub Copilot
+
+**Prompt/Request:** Run the test suite with coverage and all quality tools, then repair only issues found in project source.
+
+**AI Response:** Copilot identified implicit Optional types and two flake8 line-length findings. It also measured coverage at 83%.
+
+**Changes Made:** I updated type annotations, structurally wrapped expressions, formatted with Black, and reran each tool.
+
+**Reasoning:** Static quality checks catch interface and style defects that runtime happy-path tests may miss.
+
+**Outcome:** The project passes pytest, Black, flake8, and mypy with source coverage above 80%.
+
+**Lessons Learned:** Running tools after each substantive edit is faster and more reliable than batching corrections at the end.
 
 ---
 
