@@ -19,6 +19,7 @@ class SequentialMode(QuizMode):
     """Present cards in their original deck order."""
 
     def order(self, cards: Iterable[Flashcard]) -> List[Flashcard]:
+        """Return the cards unchanged, in their original order."""
         return list(cards)
 
 
@@ -29,6 +30,7 @@ class RandomMode(QuizMode):
         self._random = random.Random(seed)
 
     def order(self, cards: Iterable[Flashcard]) -> List[Flashcard]:
+        """Return the cards in a shuffled order, repeatable via the seed."""
         shuffled = list(cards)
         self._random.shuffle(shuffled)
         return shuffled
@@ -41,12 +43,14 @@ class AdaptiveMode(QuizMode):
         self.missed: set[str] = set()
 
     def record_answer(self, front: str, correct: bool) -> None:
+        """Mark a card as missed or clear it, based on the answer."""
         if correct:
             self.missed.discard(front)
         else:
             self.missed.add(front)
 
     def order(self, cards: Iterable[Flashcard]) -> List[Flashcard]:
+        """Return the cards with previously missed cards first."""
         card_list = list(cards)
         return sorted(
             card_list,
@@ -59,6 +63,7 @@ class QuizModeFactory:
 
     @staticmethod
     def create(mode: str) -> QuizMode:
+        """Return a quiz mode for a name; raise ValueError if unsupported."""
         modes = {
             "sequential": SequentialMode,
             "random": RandomMode,

@@ -18,6 +18,7 @@ class QuizStats:
 
     @property
     def accuracy(self) -> float:
+        """Return the percentage of answers that were correct (0.0 if none)."""
         if self.total_questions == 0:
             return 0.0
         return (self.correct_answers / self.total_questions) * 100
