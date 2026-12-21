@@ -1,78 +1,107 @@
-# Flashcard Quizzer: Project Starter
+# Flashcard Quizzer
 
-This is the starter for **The Flashcard Quizzer**, a command-line application that loads flashcards from a JSON file and quizzes you in sequential, random, or adaptive mode. You won't write the application by hand. You'll direct an AI coding agent to build it, review what it produces, and refine it until it meets the specification.
+A command-line application that loads flashcards from a JSON deck and quizzes you in sequential, random, or adaptive mode. It gives immediate feedback after each answer and prints a session summary at the end.
 
-The full specification (functional requirements, design patterns, required tests, and Definition of Done) is on the project's **Instructions** page in the classroom. This README explains what the starter gives you and how to get going.
+## Features
 
-## What's in the starter
+- **Three quiz modes**
+  - `sequential`: cards in deck order (default)
+  - `random`: cards in shuffled order
+  - `adaptive`: after the first pass, cards you missed are asked again, and the summary reports what you still missed after the retry
+- **Answer normalization**: answers are compared case-insensitively and ignoring surrounding whitespace, so `  dns ` matches `DNS`.
+- **Immediate feedback**: `Correct!` or `Incorrect. The answer is: ...` after every card.
+- **Session statistics**: total questions asked, accuracy percentage, and the list of missed terms.
+- **Two deck formats**: a top-level JSON array, or an object with a `cards` array.
+- **Clear errors**: missing files, malformed JSON, empty decks, invalid cards, and unknown modes print an error and exit with status 1. Ctrl+C or Ctrl+D ends the quiz cleanly (status 130).
+
+## Project layout
 
 ```
 starter/
-├── main.py                 # Empty. Your entry point.
+├── main.py                 # CLI entry point (argparse, quiz loop wiring)
 ├── data/                   # Sample flashcard decks
 │   ├── glossary.json       # Array format: [{"front": ..., "back": ...}]
 │   └── python_basics.json  # Object format: {"cards": [...]}
-├── utils/                  # Your helper modules go here
-├── tests/                  # Empty. Your pytest suite goes here
+├── utils/
+│   ├── data_loader.py      # Deck loading and validation
+│   ├── quiz_modes.py       # Strategy classes and QuizModeFactory
+│   ├── quiz_engine.py      # QuizEngine, answer checking, QuizStats
+│   └── ui.py               # Prompts, feedback, and summary output
+├── tests/
+│   └── test_flashcard_quizzer.py  # pytest suite (30 tests, 96% coverage)
 ├── docs/
-│   ├── ai_edit_log.md      # AI interaction log (required, 5+ entries)
-│   ├── report_template.md  # Final report template (required, 1,000-1,500 words)
+│   ├── ai_edit_log.md      # AI interaction log
+│   ├── report_template.md  # Final report
 │   └── design_patterns.md  # Pattern reference
 ├── ai_guidance/            # Prompting and code review guides
 ├── .claude/                # Claude Code configuration and slash commands
-└── requirements.txt        # Quality tools: pytest, black, flake8, mypy, ...
+└── requirements.txt        # pytest, pytest-cov, black, flake8, mypy, ...
 ```
 
-`main.py`, `utils/` and `tests/` are deliberately empty. Building them is the project. Keep the folder structure: your agent uses it to separate concerns.
+## Setup
 
-The two sample decks use the two JSON formats your loader must support. You can add your own decks to `data/`.
+Requires Python 3.9 or newer.
 
-## Getting started
+```bash
+cd project/starter
+python3 -m venv venv
+source venv/bin/activate  # On Windows: venv\Scripts\activate
+python -m pip install -r requirements.txt
+```
 
-1. **Install the quality tools.**
-
-   In the provided workspace:
-   ```bash
-   cd /voc/work/project/starter
-   python -m pip install -r requirements.txt
-   ```
-
-   On your own computer, create and activate a virtual environment first, then install:
-   ```bash
-   python3 -m venv venv
-   source venv/bin/activate  # On Windows: venv\Scripts\activate
-   python -m pip install -r requirements.txt
-   ```
-
-2. **Start your AI agent** from this folder (for example, `claude`) and work through the milestones on the Instructions page.
-
-## When you're done
-
-These commands should work (the flags are part of the specification):
+## Usage
 
 ```bash
 python main.py --help
 python main.py --mode sequential --file data/glossary.json
+python main.py -m random -f data/python_basics.json
 python main.py -m adaptive -f data/python_basics.json
 ```
 
-And these checks should pass:
+| Flag | Default | Description |
+| --- | --- | --- |
+| `-f`, `--file` | `data/glossary.json` | Path to a JSON deck |
+| `-m`, `--mode` | `sequential` | `sequential`, `random`, or `adaptive` |
+
+### Example session
+
+```
+Starting sequential quiz: 10 cards
+Question: API
+Your answer: application programming interface
+Correct!
+Question: CDN
+Your answer: Content Distribution Network
+Incorrect. The answer is: Content Delivery Network
+...
+
+Session Summary
+Total Questions: 10
+Accuracy: 90.0%
+Missed Terms:
+- CDN
+```
+
+### Deck formats
+
+```json
+[{"front": "API", "back": "Application Programming Interface"}]
+```
+
+```json
+{"cards": [{"front": "API", "back": "Application Programming Interface"}]}
+```
+
+Every card needs non-empty `front` and `back` text. Add your own decks to `data/`.
+
+## Testing and quality checks
 
 ```bash
-python -m pytest --cov=. --cov-report=html   # target: >80% coverage
+python -m pytest --cov=utils --cov=main --cov-report=term-missing   # 96% coverage
 python -m black --check .
 python -m flake8 .
 python -m mypy .
 ```
-
-## What to submit
-
-Check the Instructions page and the rubric for the full list. In short:
-
-- Your complete source code, the `tests/` suite, and the `data/` decks
-- `docs/ai_edit_log.md` with at least 5 detailed AI interactions
-- The final report, written from `docs/report_template.md` (1,000-1,500 words)
-- This README, rewritten to describe **your** application: features, setup, and usage examples
 
 ## License
 

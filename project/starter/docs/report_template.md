@@ -131,7 +131,7 @@ The project uses a modular layout. The loader validates external JSON, the engin
 - **Code Readability:** 5 - Responsibilities are divided into small modules with descriptive names.
 - **Code Maintainability:** 5 - Mode behavior is replaceable through Strategy and object creation is centralized.
 - **Test Quality:** 4 - Tests cover loader, strategy, engine, and CLI behavior, but terminal interaction could have more direct integration coverage.
-- **Documentation:** 4 - The AI log and report are complete, while README changes remain intentionally reserved by the project instruction.
+- **Documentation:** 4 - The AI log and report are complete, and the README documents the features, setup, usage, and module layout.
 
 ## Learning Outcomes
 
