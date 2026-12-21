@@ -145,7 +145,7 @@ For each AI interaction, create a new entry with the following structure:
 
 **Prompt/Request:** Run the test suite with coverage and all quality tools, then repair only issues found in project source.
 
-**AI Response:** Copilot identified implicit Optional types and two flake8 line-length findings. It also measured coverage at 83%.
+**AI Response:** Copilot identified implicit Optional types and two flake8 line-length findings. It also measured application coverage at 96% using `python -m pytest --cov=utils --cov=main --cov-report=term-missing`.
 
 **Changes Made:** I updated type annotations, structurally wrapped expressions, formatted with Black, and reran each tool.
 

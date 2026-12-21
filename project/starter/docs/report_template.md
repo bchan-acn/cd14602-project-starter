@@ -119,8 +119,8 @@ The project uses a modular layout. The loader validates external JSON, the engin
 
 ### Metrics
 
-- Test suite: 18 tests
-- Code coverage: 85%
+- Test suite: 30 tests
+- Code coverage: 96% (`python -m pytest --cov=utils --cov=main`)
 - Source modules: main.py plus loader, engine, modes, and UI modules
 - flake8: No project-source lint findings
 - Black: All checked Python files formatted
@@ -176,7 +176,7 @@ Detailed prompts, generated responses, corrections, outcomes, and lessons are re
 ### Appendix B: Code Statistics
 
 - 18 pytest tests
-- 85% overall source coverage
+- 96% overall source coverage
 - 3 quiz strategies and 1 factory
 - 2 supported JSON deck formats
 - Passing Black, flake8, and mypy checks
