@@ -48,7 +48,11 @@ def run_quiz(file_path: str, mode_name: str) -> int:
         show_feedback(is_correct, card["back"])
         return answer
 
-    stats = QuizEngine(cards, mode).run(prompt_answer)
+    try:
+        stats = QuizEngine(cards, mode).run(prompt_answer)
+    except (KeyboardInterrupt, EOFError):
+        print("\nQuiz interrupted.", file=sys.stderr)
+        return 130
     show_summary(stats.total_questions, stats.accuracy, stats.missed_terms)
     return 0
 

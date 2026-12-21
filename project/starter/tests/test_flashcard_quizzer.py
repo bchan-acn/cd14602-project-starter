@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from main import build_parser
+from main import build_parser, main, run_quiz
 from utils.data_loader import FlashcardLoadError, load_flashcards
 from utils.quiz_engine import QuizEngine, QuizStats
 from utils.quiz_modes import (
@@ -13,6 +13,7 @@ from utils.quiz_modes import (
     RandomMode,
     SequentialMode,
 )
+from utils.ui import prompt_for_answer, show_feedback, show_summary
 
 CARDS = [
     {"front": "A", "back": "Alpha"},
@@ -161,3 +162,126 @@ def test_cli_arguments_accept_long_and_short_names():
     assert long_args.file == "deck.json"
     assert short_args.mode == "adaptive"
     assert short_args.file == "deck.json"
+
+
+def write_deck(tmp_path):
+    """Write a small valid deck and return its path as a string."""
+    deck = tmp_path / "deck.json"
+    deck.write_text(json.dumps(CARDS), encoding="utf-8")
+    return str(deck)
+
+
+def test_prompt_for_answer_shows_question_and_strips_input(
+    monkeypatch, capsys
+):
+    """The prompt prints the card front and returns trimmed input."""
+    monkeypatch.setattr("builtins.input", lambda prompt: "  alpha  ")
+
+    answer = prompt_for_answer(CARDS[0])
+
+    assert answer == "alpha"
+    assert "Question: A" in capsys.readouterr().out
+
+
+def test_show_feedback_reports_correct_answer(capsys):
+    """Correct answers print a short confirmation."""
+    show_feedback(True, "Alpha")
+
+    assert capsys.readouterr().out == "Correct!\n"
+
+
+def test_show_feedback_reports_incorrect_answer(capsys):
+    """Incorrect answers reveal the expected answer."""
+    show_feedback(False, "Alpha")
+
+    assert capsys.readouterr().out == "Incorrect. The answer is: Alpha\n"
+
+
+def test_show_summary_lists_missed_terms(capsys):
+    """The summary shows totals, accuracy, and each missed term."""
+    show_summary(4, 75.0, ["A", "B"])
+
+    out = capsys.readouterr().out
+    assert "Total Questions: 4" in out
+    assert "Accuracy: 75.0%" in out
+    assert "- A" in out
+    assert "- B" in out
+
+
+def test_show_summary_reports_no_missed_terms(capsys):
+    """The summary says None when nothing was missed."""
+    show_summary(2, 100.0, [])
+
+    assert "Missed Terms: None" in capsys.readouterr().out
+
+
+def test_run_quiz_gives_feedback_and_summary(tmp_path, monkeypatch, capsys):
+    """A full quiz prints correct and incorrect feedback and a summary."""
+    answers = iter(["alpha", "wrong"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
+
+    status = run_quiz(write_deck(tmp_path), "sequential")
+
+    out = capsys.readouterr().out
+    assert status == 0
+    assert "Correct!" in out
+    assert "Incorrect. The answer is: Beta" in out
+    assert "Total Questions: 2" in out
+    assert "Accuracy: 50.0%" in out
+    assert "- B" in out
+
+
+def test_run_quiz_reports_missing_file(tmp_path, capsys):
+    """A missing deck file returns a nonzero status and an error."""
+    status = run_quiz(str(tmp_path / "missing.json"), "sequential")
+
+    captured = capsys.readouterr()
+    assert status == 1
+    assert captured.err.startswith("Error:")
+
+
+def test_run_quiz_reports_unsupported_mode(tmp_path, capsys):
+    """An unsupported mode returns a nonzero status and an error."""
+    status = run_quiz(write_deck(tmp_path), "bogus")
+
+    captured = capsys.readouterr()
+    assert status == 1
+    assert "Unsupported quiz mode" in captured.err
+
+
+@pytest.mark.parametrize("error", [KeyboardInterrupt, EOFError])
+def test_run_quiz_handles_interruption_cleanly(
+    tmp_path, monkeypatch, capsys, error
+):
+    """Ctrl+C or end of input exits without a traceback or summary."""
+
+    def interrupt(prompt):
+        raise error
+
+    monkeypatch.setattr("builtins.input", interrupt)
+
+    status = run_quiz(write_deck(tmp_path), "sequential")
+
+    captured = capsys.readouterr()
+    assert status == 130
+    assert "interrupted" in captured.err
+    assert "Session Summary" not in captured.out
+
+
+def test_main_runs_quiz_with_parsed_arguments(tmp_path, monkeypatch, capsys):
+    """Main parses arguments and runs the quiz end to end."""
+    answers = iter(["alpha", "beta"])
+    monkeypatch.setattr("builtins.input", lambda prompt: next(answers))
+
+    status = main(["-f", write_deck(tmp_path), "-m", "sequential"])
+
+    assert status == 0
+    assert "Accuracy: 100.0%" in capsys.readouterr().out
+
+
+def test_main_returns_error_status_for_bad_deck(tmp_path, capsys):
+    """Main returns 1 when the deck cannot be loaded."""
+    status = main(["-f", str(tmp_path / "nope.json")])
+
+    assert status == 1
+    assert "Error:" in capsys.readouterr().err
